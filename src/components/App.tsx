@@ -8,6 +8,7 @@ import { Header } from './Header';
 import { RouletteView } from './RouletteView';
 import { SlotArcadeView } from './SlotArcadeView';
 import { LightRouletteView } from './LightRouletteView';
+import { MemberPicker } from './MemberPicker';
 import { MemberManager } from './MemberManager';
 import { HistoryPanel } from './HistoryPanel';
 import { SyncStatusBadge } from './SyncStatusBadge';
@@ -59,6 +60,20 @@ export default function App() {
     [],
   );
   const lastRouletteIds = rouletteHistory.at(-1)?.members.map((m) => m.memberId) ?? [];
+  // ドラム/スロットの抽選対象。両方で共通 (同じ履歴・前回当選者を使うため)。
+  // 「外す人」を保存するので、未設定なら全員が対象で、新しく登録した人も自動で対象になる
+  const [drawExcludedIds, setDrawExcludedIds] = useSharedState<string[]>(
+    STORAGE_KEYS.drawExcludedMembers,
+    [],
+  );
+  const drawMembers = members.filter((m) => !drawExcludedIds.includes(m.id));
+
+  // ルーレットの抽選対象は、登録メンバーの中からルーレット画面で選んだ人だけ (ドラム/スロットとは別枠)
+  const [rouletteMemberIds, setRouletteMemberIds] = useSharedState<string[]>(
+    STORAGE_KEYS.rouletteMembers,
+    [],
+  );
+  const rouletteMembers = members.filter((m) => rouletteMemberIds.includes(m.id));
   const handleConfirmRoulette = (winners: Member[]) => {
     setRouletteHistory((prev) => [
       ...prev,
@@ -71,13 +86,19 @@ export default function App() {
     ]);
   };
 
+  // 抽選中・確定前は抽選対象を変更させない
+  const [drawBusy, setDrawBusy] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
   // ドラム / スロットの抽選画面に共通で渡す props
   const drawViewProps = {
-    members,
+    members: drawMembers,
     lastWinner,
     excludeLast,
     recentWinnerIds,
-    getEligibleMembers,
+    getEligibleMembers: (exclude: boolean) =>
+      getEligibleMembers(exclude).filter((m) => !drawExcludedIds.includes(m.id)),
+    onBusyChange: setDrawBusy,
     onWin: (member: Member) => setLastWinnerId(member.id),
     onAddHistory: handleAddHistory,
   };
@@ -116,18 +137,49 @@ export default function App() {
             <SlotArcadeView {...drawViewProps} />
           ) : drawMode === 'roulette' ? (
             <LightRouletteView
-              members={members}
-              lastWinners={members.filter((m) => lastRouletteIds.includes(m.id))}
+              members={rouletteMembers}
+              onBusyChange={setDrawBusy}
+              lastWinners={rouletteMembers.filter((m) => lastRouletteIds.includes(m.id))}
               excludeLast={excludeLast}
               recentWinnerIds={recentRouletteWinnerIds(rouletteHistory)}
               getEligibleMembers={(exclude) =>
-                exclude ? members.filter((m) => !lastRouletteIds.includes(m.id)) : members
+                exclude
+                  ? rouletteMembers.filter((m) => !lastRouletteIds.includes(m.id))
+                  : rouletteMembers
               }
               onConfirm={handleConfirmRoulette}
             />
           ) : (
             <RouletteView {...drawViewProps} />
           )}
+
+          {/* 抽選対象パネル。ドラム/スロットは共通のリスト、ルーレットは別のリスト */}
+          {(() => {
+            const isRoulette = drawMode === 'roulette';
+            const selected = isRoulette ? rouletteMembers : drawMembers;
+            return (
+              members.length >= 2 && (
+                <div className="mt-10">
+                  <MemberPicker
+                    title={isRoulette ? 'ルーレットの抽選対象' : 'ドラム・スロットの抽選対象'}
+                    allMembers={members}
+                    selected={selected}
+                    onChange={(ids) =>
+                      isRoulette
+                        ? setRouletteMemberIds(ids)
+                        : setDrawExcludedIds(
+                            members.filter((m) => !ids.includes(m.id)).map((m) => m.id),
+                          )
+                    }
+                    disabled={drawBusy}
+                    // 対象が2人未満のときは常に開いておく
+                    open={pickerOpen || selected.length < 2}
+                    onToggleOpen={() => setPickerOpen((v) => !v)}
+                  />
+                </div>
+              )
+            );
+          })()}
         </div>
 
         <div className={view === 'members' ? '' : 'hidden'}>

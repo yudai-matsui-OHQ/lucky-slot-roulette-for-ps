@@ -3,10 +3,12 @@ import { motion } from 'framer-motion';
 import type { Member } from '../types';
 import { useLightRoulette } from '../hooks/useLightRoulette';
 import { useLeaveConfirmation } from '../hooks/useLeaveConfirmation';
+import { NotEnoughMembers } from './NotEnoughMembers';
 import { fireConfetti } from '../utils/confetti';
 import { ROULETTE_PICKS } from '../utils/constants';
 
 interface Props {
+  /** ルーレットの抽選対象として選ばれているメンバー */
   members: Member[];
   /** 前回のルーレット抽選で選ばれた人たち (除外表示用) */
   lastWinners: Member[];
@@ -14,6 +16,8 @@ interface Props {
   recentWinnerIds: string[];
   getEligibleMembers: (excludeLast: boolean) => Member[];
   onConfirm: (winners: Member[]) => void;
+  /** 抽選中・確定前かどうかが変わったときに呼ばれる */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const WHEEL_SIZE = 300; // 円の外接正方形(px)
@@ -30,10 +34,15 @@ export function LightRouletteView({
   recentWinnerIds,
   getEligibleMembers,
   onConfirm,
+  onBusyChange,
 }: Props) {
   const { phase, litIndex, winners, spinMembers, spin, reset } = useLightRoulette();
   // 回してから「確定」するまでの間は、ページを離れる前に確認する
   useLeaveConfirmation(phase !== 'idle');
+  // 抽選中・確定前は、親が抽選対象パネルを変更できないようにする
+  useEffect(() => {
+    onBusyChange?.(phase !== 'idle');
+  }, [phase, onBusyChange]);
 
   const eligible = getEligibleMembers(excludeLast);
 
@@ -49,16 +58,7 @@ export function LightRouletteView({
   };
 
   if (members.length < 2) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-lg text-slate-400">
-          メンバーを2人以上登録してください
-        </p>
-        <p className="mt-2 text-sm text-slate-600">
-          「メンバー」タブから追加できます
-        </p>
-      </div>
-    );
+    return <NotEnoughMembers />;
   }
 
   const wheel = spinMembers ?? eligible;
@@ -182,6 +182,7 @@ export function LightRouletteView({
       )}
 
       {stopped && winners.length > 0 && <PairReveal winners={winners} />}
+
     </div>
   );
 }

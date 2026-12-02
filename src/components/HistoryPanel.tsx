@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { PairSelectionRecord, SelectionRecord } from '../types';
 import { formatDate } from '../utils/constants';
 
@@ -7,27 +8,57 @@ interface Props {
   rouletteHistory: PairSelectionRecord[];
 }
 
+type HistoryTab = 'draw' | 'roulette';
+
+const TABS: { tab: HistoryTab; label: string }[] = [
+  { tab: 'draw', label: 'ドラム・スロット' },
+  { tab: 'roulette', label: 'ルーレット' },
+];
+
 export function HistoryPanel({ history, rouletteHistory }: Props) {
+  const [tab, setTab] = useState<HistoryTab>('draw');
+
   return (
-    <div className="mx-auto w-full max-w-lg space-y-10">
-      <HistorySection
-        title="抽選履歴（ドラム・スロット）"
-        rows={history.map((r) => ({
-          id: r.id,
-          names: r.memberName,
-          weekOf: r.weekOf,
-          selectedAt: r.selectedAt,
-        }))}
-      />
-      <HistorySection
-        title="ルーレット（2名）の履歴"
-        rows={rouletteHistory.map((r) => ({
-          id: r.id,
-          names: r.members.map((m) => m.memberName).join('・'),
-          weekOf: r.weekOf,
-          selectedAt: r.selectedAt,
-        }))}
-      />
+    <div className="mx-auto w-full max-w-lg space-y-6">
+      <div className="flex justify-center">
+        <div className="inline-flex rounded-lg bg-slate-800/60 p-1" role="tablist">
+          {TABS.map(({ tab: t, label }) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`rounded-md px-5 py-1.5 text-sm font-bold transition ${
+                tab === t ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {tab === 'draw' ? (
+        <HistorySection
+          title="抽選履歴（ドラム・スロット）"
+          rows={history.map((r) => ({
+            id: r.id,
+            names: r.memberName,
+            weekOf: r.weekOf,
+            selectedAt: r.selectedAt,
+          }))}
+        />
+      ) : (
+        <HistorySection
+          title="ルーレット（2名）の履歴"
+          rows={rouletteHistory.map((r) => ({
+            id: r.id,
+            names: r.members.map((m) => m.memberName).join('・'),
+            weekOf: r.weekOf,
+            selectedAt: r.selectedAt,
+          }))}
+        />
+      )}
     </div>
   );
 }

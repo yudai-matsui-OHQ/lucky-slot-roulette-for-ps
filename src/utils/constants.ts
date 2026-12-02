@@ -62,6 +62,8 @@ export const STORAGE_KEYS = {
   excludeLast: 'facilitator-excludeLast',
   drawMode: 'facilitator-drawMode',
   rouletteHistory: 'facilitator-rouletteHistory',
+  rouletteMembers: 'facilitator-rouletteMembers',
+  drawExcludedMembers: 'facilitator-drawExcludedMembers',
 } as const;
 
 /**
@@ -75,6 +77,8 @@ export const SHARED_STORAGE_KEYS = [
   STORAGE_KEYS.lastWinner,
   STORAGE_KEYS.excludeLast,
   STORAGE_KEYS.rouletteHistory,
+  STORAGE_KEYS.rouletteMembers,
+  STORAGE_KEYS.drawExcludedMembers,
 ] as const;
 export type SharedStorageKey = (typeof SHARED_STORAGE_KEYS)[number];
 

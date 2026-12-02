@@ -50,6 +50,8 @@ describe('定数', () => {
       excludeLast: 'facilitator-excludeLast',
       drawMode: 'facilitator-drawMode',
       rouletteHistory: 'facilitator-rouletteHistory',
+      rouletteMembers: 'facilitator-rouletteMembers',
+      drawExcludedMembers: 'facilitator-drawExcludedMembers',
     });
   });
 

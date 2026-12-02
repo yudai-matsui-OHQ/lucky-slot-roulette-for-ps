@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import type { Member, SelectionRecord } from '../types';
 import { SlotMachine } from './SlotMachine';
 import { WinnerReveal } from './WinnerReveal';
 import { useRoulette } from '../hooks/useRoulette';
 import { useLeaveConfirmation } from '../hooks/useLeaveConfirmation';
+import { NotEnoughMembers } from './NotEnoughMembers';
 import { getNextMonday } from '../utils/constants';
 
 interface Props {
@@ -13,6 +15,8 @@ interface Props {
   getEligibleMembers: (excludeLast: boolean) => Member[];
   onWin: (member: Member) => void;
   onAddHistory: (record: SelectionRecord) => void;
+  /** 抽選中・確定前かどうかが変わったときに呼ばれる */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 export function RouletteView({
@@ -23,10 +27,15 @@ export function RouletteView({
   getEligibleMembers,
   onWin,
   onAddHistory,
+  onBusyChange,
 }: Props) {
   const { phase, winner, offset, spinMembers, spin, reset } = useRoulette();
   // 回してから「確定」するまでの間は、ページを離れる前に確認する
   useLeaveConfirmation(phase !== 'idle');
+  // 抽選中・確定前は、親が抽選対象パネルを変更できないようにする
+  useEffect(() => {
+    onBusyChange?.(phase !== 'idle');
+  }, [phase, onBusyChange]);
 
   const eligible = getEligibleMembers(excludeLast);
 
@@ -54,16 +63,7 @@ export function RouletteView({
   };
 
   if (members.length < 2) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-lg text-slate-400">
-          メンバーを2人以上登録してください
-        </p>
-        <p className="mt-2 text-sm text-slate-600">
-          「メンバー」タブから追加できます
-        </p>
-      </div>
-    );
+    return <NotEnoughMembers />;
   }
 
   return (
