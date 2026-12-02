@@ -1,41 +1,69 @@
-import type { SelectionRecord } from '../types';
+import type { PairSelectionRecord, SelectionRecord } from '../types';
 import { formatDate } from '../utils/constants';
 
 interface Props {
   history: SelectionRecord[];
+  /** ルーレット (2名抽選) の履歴。ドラム/スロットとは別に表示する */
+  rouletteHistory: PairSelectionRecord[];
 }
 
-export function HistoryPanel({ history }: Props) {
-  if (history.length === 0) {
-    return (
-      <div className="py-16 text-center">
-        <p className="text-lg text-slate-400">まだ抽選履歴がありません</p>
-      </div>
-    );
-  }
-
+export function HistoryPanel({ history, rouletteHistory }: Props) {
   return (
-    <div className="mx-auto w-full max-w-lg space-y-4">
-      <h2 className="text-xl font-bold text-white">抽選履歴</h2>
-
-      <div className="space-y-2">
-        {[...history].reverse().map((record) => (
-          <div
-            key={record.id}
-            className="flex items-center justify-between rounded-lg bg-slate-800/60 px-4 py-3"
-          >
-            <div>
-              <p className="font-bold text-white">{record.memberName}</p>
-              <p className="text-xs text-slate-500">
-                対象週: {record.weekOf}〜
-              </p>
-            </div>
-            <p className="text-sm text-slate-500">
-              {formatDate(record.selectedAt)}
-            </p>
-          </div>
-        ))}
-      </div>
+    <div className="mx-auto w-full max-w-lg space-y-10">
+      <HistorySection
+        title="抽選履歴（ドラム・スロット）"
+        rows={history.map((r) => ({
+          id: r.id,
+          names: r.memberName,
+          weekOf: r.weekOf,
+          selectedAt: r.selectedAt,
+        }))}
+      />
+      <HistorySection
+        title="ルーレット（2名）の履歴"
+        rows={rouletteHistory.map((r) => ({
+          id: r.id,
+          names: r.members.map((m) => m.memberName).join('・'),
+          weekOf: r.weekOf,
+          selectedAt: r.selectedAt,
+        }))}
+      />
     </div>
+  );
+}
+
+interface Row {
+  id: string;
+  names: string;
+  weekOf: string;
+  selectedAt: string;
+}
+
+function HistorySection({ title, rows }: { title: string; rows: Row[] }) {
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-bold text-white">{title}</h2>
+
+      {rows.length === 0 ? (
+        <p className="rounded-lg bg-slate-800/30 px-4 py-6 text-center text-slate-400">
+          まだ抽選履歴がありません
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {[...rows].reverse().map((row) => (
+            <div
+              key={row.id}
+              className="flex items-center justify-between rounded-lg bg-slate-800/60 px-4 py-3"
+            >
+              <div>
+                <p className="font-bold text-white">{row.names}</p>
+                <p className="text-xs text-slate-500">対象週: {row.weekOf}〜</p>
+              </div>
+              <p className="text-sm text-slate-500">{formatDate(row.selectedAt)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

@@ -4,8 +4,17 @@ import { selectWinnerIndex, secureRandomIndex } from '../utils/random';
 
 export const ITEM_H = 76; // セル高(px)
 export const LAND = 20; // 勝利グリッド手前に積むダミーセル数
-const REEL_DURATIONS = [1.3, 2.1, 2.9] as const; // 各リールの停止トランジション秒
-const STOP_TIMES = [1400, 2200, 3000] as const; // 各リール停止タイミング(ms)
+// 各リールが止まるまでの秒数。左から順に止まり、最後のリールほど長く回る
+export const REEL_DURATIONS = [2.2, 3.4, 4.6] as const;
+// 回転の減速カーブ。序盤は速く、終盤ゆっくり進んで止まる (尾を長くして減速感を強める)
+const REEL_EASING = 'cubic-bezier(.05,.7,.1,1)';
+// 各リールの停止判定タイミング(ms)。トランジション開始(40ms後)+所要時間の直後にする。
+// 停止の瞬間に「カチッ」演出を出すため、見た目の停止とずれないよう余裕は最小限にする
+export const STOP_TIMES = REEL_DURATIONS.map((d) => Math.round(d * 1000) + 60) as [
+  number,
+  number,
+  number,
+];
 
 export type SlotPhase = 'idle' | 'spinning' | 'win';
 export type LineType = 'row0' | 'row1' | 'row2' | 'diagD' | 'diagU';
@@ -144,7 +153,7 @@ export function useSlotMachine() {
             ...s,
             offs: restingOffs(),
             trans: REEL_DURATIONS.map(
-              (d) => `transform ${d}s cubic-bezier(.12,.62,.16,1)`,
+              (d) => `transform ${d}s ${REEL_EASING}`,
             ) as [string, string, string],
           }));
         }, 40),

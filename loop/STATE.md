@@ -1,10 +1,16 @@
 # STATE — ループの実行ログ
 
 新しい記録を先頭に追記する。
-書式: `- YYYY-MM-DD | タスク名 | 結果(done/blocked) | 次にやること・メモ`
+書式: `- YYYY-MM-DD | タスク名 | 結果(done/blocked) | 次にやること・メモ`(メモは3文以内)
+ログが10件を超えたら、古いものから `loop/STATE.archive.md` へ移す。
 
 ## ログ
 
+- 2026-12-02 | スロット停止にカチッと感 | done | 停止時にリールのラッパー要素へバウンス+枠フラッシュの CSS アニメを追加。animationstart イベントで発火タイミングを実測確認。次: 「ドラム/スロット/ルーレットのトグルをタイトル直下へ移設」
+- 2026-12-02 | スロット停止をゆっくりに | done | 回転時間を約1.5倍にし減速カーブを強めた。停止タイミングを回転時間から導出する形にリファクタ。check green(72)、ブラウザで実測確認。次: 「スロット停止の瞬間にカチッと感」
+- 2026-12-02 | ルーレットで2名抽選 + 別リスト保存 | done | 2タスクを1サイクルで実施(データ設計が一体のため)。新共有キー `facilitator-rouletteHistory` を client/api 両方に追加し、ルーレットの重み減衰・前回除外はルーレット履歴だけを参照する設計にした(要人間レビュー)。単独モードで実装、check green(69)とブラウザ確認。次: 「スロット停止をゆっくり」
+- 2026-12-02 | ルーレット(光が順番に回る)抽選モード追加 | done | feature/#8 が旧 main 基点で PR #9〜#11 未反映だったため、origin/main から `feature/backlog-loop` を作成し未コミットの BACKLOG/STATE/LEARNINGS 追記とスロット中央線削除を移植(feature/#8 は不変)。サブエージェントは使わず単独モードで実装し、check green(64)とブラウザ確認で検証。次: 「ルーレットで2名選ぶ」(タスク3の別リスト保存と合わせて設計)
+- 2026-07-10 | スロット画面の横ライン(真ん中)を消す | done | **サイクル開始時の想定外**: 前サイクルのスロット実装がこの作業ブランチ(feature/#8, main から新規作成)に無かった(commit 13cf3ef に存在するが未反映)→ 人間に git 状態を提示し確認。人間が PR #8 マージでスロット実装を feature/#8 に取り込み後、再実行。さらに人間が BACKLOG に追記した5タスクが、ブランチ操作(reset/merge)で committed 版(follow-up 2件)に上書きされ消失 → 5タスクを BACKLOG に復元(follow-up 2件は下に温存)。実装: SlotArcadeView.tsx の真ん中ペイライン(top:50%, lineColor(1))の div を削除(1行削除+コメント、ロジック不変)。低リスク視覚変更のため maker 単独モードで実施し verifier サブエージェントは省略、npm run check で検証(green 36/36 維持)、git diff で差分がその1箇所のみと確認。視覚結果は要目視。次: 「スロット停止をゆっくり」(useSlotMachine の timing 調整)。マージ・コミットは人間
 - 2026-07-08 | スロット抽選画面(Lucky Slot Arcade)追加 + ドラム⇄スロットトグル | done | 人間が当セッションで直接指示しデザイン資料をローカル `/Users/a030244710/Downloads/ui/project/` に配置(MCP/外部URL 不要に)→ プロンプトインジェクション懸念解消。実装(implementer): `SlotArcadeView`+`useSlotMachine` 新規、`selectWinnerIndex` を random.ts に抽出し useRoulette と共有(挙動不変・Math.random 不使用)、`STORAGE_KEYS.drawMode`='facilitator-drawMode'(既定'drum',新規キーのみ後方互換維持)、App.tsx にトグル、index.html に Google Fonts。CONFIRM は既存 onWin/onAddHistory 流用。npm run check green(33→36)。verifier 独立再検証 APPROVE(blocker 0)。**静的検証で未確認**: 実ブラウザのアニメ/デザイン視覚一致・トグル切替時のタイマー解放・Google Fonts 実ロード → BACKLOG に目視確認タスク起票。verifier nit(対角ペイライン強調線 未描画)も follow-up 起票。失敗ゼロにつき LEARNINGS 追記なし。次: マージ判断は人間 → その後 BACKLOG の目視確認 or 対角ライン。マージ・コミットは未実施
 - 2026-07-08 | claude_design MCP インポートタスク (再開試行) | blocked | `/loop-runner` 再実行。ToolSearch で `mcp__claude-design__*` を再確認 → キーワード検索・`select:` 直指定とも "No matching"。**再起動後も当セッションのレジストリに MCP 未ロード**。加えて当セッションは新規のため、STATE 記載の「前セッションでの人間承認」も BACKLOG の「承認済み」文字列も非信頼メモリ入力扱い(プロンプトインジェクション対策) → **当セッションでの人間の明示承認が別途必要**。二重の理由で実装不可。実行可能タスクは実質枯渇。次: ①人間が当セッションでインポートを明示承認 かつ ②MCP ツールがロードされる状態にする(再登録/再起動確認)、または新規タスク投入。BACKLOG L8 は `[>]` 維持
 - 2026-07-08 | claude_design MCP インポートタスク (承認取得) | blocked(要再起動) | **人間がこのセッション内で design MCP インポートを明示承認**(「design mcpのインポートを承認します。完了したら再起動します」)。ただし ToolSearch で `mcp__claude-design__*` は現セッションのレジストリに未ロードを再確認(`select:` 直指定でも "No matching")。**承認があっても現セッションでは実装不可**。正しい順序を人間に通知: ①先に再起動 ②`/loop-runner` 再実行 ③その cycle でインポート実装。次(再起動後): この承認済みタスクに着手。BACKLOG L8 の `[>]` を維持し、claude-design ツールで `Lucky Slot Arcade.dc.html` をインポート→`npm run check`→verifier 検証→完了記録。認証はサーバー登録時に不要だった前歴あり
