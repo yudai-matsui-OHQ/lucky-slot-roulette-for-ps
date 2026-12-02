@@ -21,6 +21,7 @@ const SHARED_KEYS = [
   'facilitator-history',
   'facilitator-lastWinner',
   'facilitator-excludeLast',
+  'facilitator-rouletteHistory',
 ] as const;
 type SharedKey = (typeof SHARED_KEYS)[number];
 

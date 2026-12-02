@@ -21,6 +21,8 @@ function SlotStyles() {
     <style>{`
 @keyframes slot-glowpulse{0%,100%{box-shadow:5px 5px 0 #ff40a0,0 0 22px rgba(255,225,77,.4)}50%{box-shadow:5px 5px 0 #ff40a0,0 0 34px rgba(255,225,77,.9)}}
 @keyframes slot-confirmpulse{0%,100%{box-shadow:4px 4px 0 #0a6e80,0 0 18px rgba(0,224,255,.4)}50%{box-shadow:4px 4px 0 #0a6e80,0 0 32px rgba(0,224,255,.95)}}
+@keyframes slot-snap{0%{transform:translateY(0)}25%{transform:translateY(10px)}55%{transform:translateY(-4px)}80%{transform:translateY(2px)}100%{transform:translateY(0)}}
+@keyframes slot-reelflash{0%{border-color:#ffffff;box-shadow:0 0 18px rgba(255,255,255,.8)}100%{border-color:#33294d;box-shadow:none}}
 @keyframes slot-winflash{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes slot-cellwin{0%,100%{box-shadow:inset 0 0 0 3px #ffe14d,0 0 18px rgba(255,225,77,.7)}50%{box-shadow:inset 0 0 0 3px #fff,0 0 30px rgba(255,225,77,1)}}
 `}</style>
@@ -216,7 +218,7 @@ export function SlotArcadeView({
           }}
         >
           <div style={{ position: 'absolute', left: 0, right: 0, top: '16.66%', height: 2, background: lineColor(0) }} />
-          <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 2, background: lineColor(1) }} />
+          {/* 真ん中(50%)の横ラインは中央セルの名前を横切るため非表示 */}
           <div style={{ position: 'absolute', left: 0, right: 0, top: '83.33%', height: 2, background: lineColor(2) }} />
         </div>
 
@@ -236,50 +238,55 @@ export function SlotArcadeView({
                     background: '#050409',
                     border: '3px solid #33294d',
                     position: 'relative',
+                    // 停止した瞬間に枠を一瞬光らせる
+                    animation: stopped[re] ? 'slot-reelflash .35s ease-out' : 'none',
                   }}
                 >
-                  <div style={reelStyle}>
-                    {cells.map((m, j) => {
-                      const gridRow = j - LAND;
-                      const isWinCell = won && gridRow === rows[re];
-                      const isLoser =
-                        won && gridRow >= 0 && gridRow <= 2 && !isWinCell;
-                      return (
-                        <div
-                          key={j}
-                          style={{
-                            height: ITEM_H,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderBottom: '1px solid rgba(255,255,255,.05)',
-                            opacity: isLoser ? 0.28 : 1,
-                            background: isWinCell ? 'rgba(255,225,77,.16)' : 'transparent',
-                            animation: isWinCell ? 'slot-cellwin 0.7s infinite' : 'none',
-                            transition: 'opacity .35s',
-                          }}
-                        >
-                          <span
+                  {/* 停止した瞬間に、行き過ぎて戻る「カチッ」とした揺れを付ける */}
+                  <div style={{ animation: stopped[re] ? 'slot-snap .28s ease-out' : 'none' }}>
+                    <div style={reelStyle}>
+                      {cells.map((m, j) => {
+                        const gridRow = j - LAND;
+                        const isWinCell = won && gridRow === rows[re];
+                        const isLoser =
+                          won && gridRow >= 0 && gridRow <= 2 && !isWinCell;
+                        return (
+                          <div
+                            key={j}
                             style={{
-                              width: 12,
-                              height: 12,
-                              borderRadius: 2,
-                              background: m.color,
-                              display: 'inline-block',
-                              marginRight: 9,
-                            }}
-                          />
-                          <span
-                            style={{
-                              fontSize: 23,
-                              color: isWinCell ? '#ffe14d' : '#eae4ff',
+                              height: ITEM_H,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              borderBottom: '1px solid rgba(255,255,255,.05)',
+                              opacity: isLoser ? 0.28 : 1,
+                              background: isWinCell ? 'rgba(255,225,77,.16)' : 'transparent',
+                              animation: isWinCell ? 'slot-cellwin 0.7s infinite' : 'none',
+                              transition: 'opacity .35s',
                             }}
                           >
-                            {m.name}
-                          </span>
-                        </div>
-                      );
-                    })}
+                            <span
+                              style={{
+                                width: 12,
+                                height: 12,
+                                borderRadius: 2,
+                                background: m.color,
+                                display: 'inline-block',
+                                marginRight: 9,
+                              }}
+                            />
+                            <span
+                              style={{
+                                fontSize: 23,
+                                color: isWinCell ? '#ffe14d' : '#eae4ff',
+                              }}
+                            >
+                              {m.name}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
                 {/* lamp */}

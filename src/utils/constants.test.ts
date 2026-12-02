@@ -5,6 +5,7 @@ import {
   STORAGE_KEYS,
   formatDate,
   getNextMonday,
+  recentRouletteWinnerIds,
   recentWinnerWeights,
 } from './constants';
 
@@ -48,6 +49,7 @@ describe('定数', () => {
       lastWinner: 'facilitator-lastWinner',
       excludeLast: 'facilitator-excludeLast',
       drawMode: 'facilitator-drawMode',
+      rouletteHistory: 'facilitator-rouletteHistory',
     });
   });
 
@@ -102,5 +104,22 @@ describe('recentWinnerWeights', () => {
 
   it('eligible が空なら空配列', () => {
     expect(recentWinnerWeights([], ['a', 'b'])).toEqual([]);
+  });
+});
+
+describe('recentRouletteWinnerIds', () => {
+  const rec = (...ids: string[]) => ({ members: ids.map((memberId) => ({ memberId })) });
+
+  it('新しい回の当選者ほど先頭に来る', () => {
+    expect(recentRouletteWinnerIds([rec('a', 'b'), rec('c', 'd')])).toEqual(['c', 'd', 'a', 'b']);
+  });
+
+  it('最大5件に切り詰める', () => {
+    const history = [rec('a', 'b'), rec('c', 'd'), rec('e', 'f')];
+    expect(recentRouletteWinnerIds(history)).toEqual(['e', 'f', 'c', 'd', 'a']);
+  });
+
+  it('履歴が空なら空配列', () => {
+    expect(recentRouletteWinnerIds([])).toEqual([]);
   });
 });

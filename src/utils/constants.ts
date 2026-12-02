@@ -39,12 +39,29 @@ export function recentWinnerWeights(
   });
 }
 
+/** 1回のルーレット抽選で選ぶ人数 */
+export const ROULETTE_PICKS = 2;
+
+/**
+ * ルーレット履歴 (新しい順) から、重み減衰の入力となる直近当選者IDを作る。
+ * 新しい回の人ほど先頭に来る。長さは RECENT_WINNER_WEIGHTS に合わせて最大5件。
+ */
+export function recentRouletteWinnerIds(
+  history: { members: { memberId: string }[] }[],
+): string[] {
+  return [...history]
+    .reverse()
+    .flatMap((r) => r.members.map((m) => m.memberId))
+    .slice(0, RECENT_WINNER_WEIGHTS.length);
+}
+
 export const STORAGE_KEYS = {
   members: 'facilitator-members',
   history: 'facilitator-history',
   lastWinner: 'facilitator-lastWinner',
   excludeLast: 'facilitator-excludeLast',
   drawMode: 'facilitator-drawMode',
+  rouletteHistory: 'facilitator-rouletteHistory',
 } as const;
 
 /**
@@ -57,6 +74,7 @@ export const SHARED_STORAGE_KEYS = [
   STORAGE_KEYS.history,
   STORAGE_KEYS.lastWinner,
   STORAGE_KEYS.excludeLast,
+  STORAGE_KEYS.rouletteHistory,
 ] as const;
 export type SharedStorageKey = (typeof SHARED_STORAGE_KEYS)[number];
 

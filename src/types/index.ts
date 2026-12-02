@@ -12,9 +12,17 @@ export interface SelectionRecord {
   selectedAt: string;
 }
 
+/** ルーレット(2名抽選)の確定結果。ドラム/スロットの履歴とは別リストで保存する */
+export interface PairSelectionRecord {
+  id: string;
+  members: { memberId: string; memberName: string }[];
+  weekOf: string;
+  selectedAt: string;
+}
+
 export type View = 'roulette' | 'members' | 'history';
 
-export type DrawMode = 'drum' | 'slot';
+export type DrawMode = 'drum' | 'slot' | 'roulette';
 
 export type RoulettePhase =
   | 'idle'
