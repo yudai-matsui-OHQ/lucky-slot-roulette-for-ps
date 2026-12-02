@@ -29,10 +29,12 @@ src/
 │   ├── SlotMachine.tsx      # CSSトランジションによるスロット縦スクロールアニメーション
 │   ├── SlotArcadeView.tsx   # スロット式の抽選画面 (3×3 リール)
 │   ├── LightRouletteView.tsx # ルーレット式の抽選画面 (円形に並べたメンバーを光が順に回る)
+│   ├── MemberPicker.tsx     # 各抽選タブ下の「抽選対象」パネル
+│   ├── NotEnoughMembers.tsx # 抽選対象が2人未満のときの案内
 │   ├── WinnerReveal.tsx     # 当選者発表 + 紙吹雪 (Framer Motion + canvas-confetti)
 │   ├── MemberManager.tsx    # メンバー追加/一覧画面
 │   ├── MemberCard.tsx       # 個別メンバーカード (編集/削除)
-│   └── HistoryPanel.tsx     # 過去の抽選履歴一覧
+│   └── HistoryPanel.tsx     # 過去の抽選履歴一覧 (ドラム・スロット / ルーレットのタブ切替)
 ├── hooks/
 │   ├── useLocalStorage.ts   # localStorage汎用フック
 │   ├── useMembers.ts        # メンバーCRUD + 前回当選者除外ロジック
@@ -62,13 +64,16 @@ src/
 | `facilitator-lastWinner` | `string \| null` | `STORAGE_KEYS.lastWinner` | 前回当選者のmemberId。除外トグル専用（重み減衰には未使用） |
 | `facilitator-excludeLast` | `boolean` | `STORAGE_KEYS.excludeLast` | 前回当選者除外のON/OFF (デフォルト: true) |
 | `facilitator-rouletteHistory` | `PairSelectionRecord[]` | `STORAGE_KEYS.rouletteHistory` | ルーレット(2名抽選)の履歴。ドラム/スロットの履歴とは別。ルーレットの重み減衰・前回除外の入力 |
+| `facilitator-rouletteMembers` | `string[]` | `STORAGE_KEYS.rouletteMembers` | ルーレットの抽選対象メンバーの memberId。ルーレットタブ下の「抽選対象」パネルで選択する。ドラム/スロットの抽選対象(登録メンバー全員)とは別枠。未保存時は空(誰も選ばれていない) |
+| `facilitator-drawExcludedMembers` | `string[]` | `STORAGE_KEYS.drawExcludedMembers` | ドラム/スロット共通の抽選対象から外すメンバーの memberId。各抽選タブ下の「抽選対象」パネルで変更。未保存時は空(全員が対象、新規登録メンバーも自動で対象) |
 | `facilitator-drawMode` | `DrawMode` (`'drum' \| 'slot' \| 'roulette'`) | `STORAGE_KEYS.drawMode` | 抽選画面の表示モード。ドラム式/スロット式/ルーレット式の切替 (デフォルト: `'drum'`) |
 
 ## 主要な仕様
 - **除外ルール**: `facilitator-lastWinner` に記録した前回当選者1人を、`facilitator-excludeLast` トグルで抽選対象から除外できる (UIでON/OFF切替、デフォルトON)
 - **直近当選者の重み減衰**: `facilitator-history` の直近5件 (App.tsxで`slice(-5)`) の当選者について選出確率を下げ、`RECENT_WINNER_WEIGHTS = [0.2, 0.35, 0.5, 0.7, 0.85]` (index 0 = 前回当選者) で5週間かけて段階的に重み1へ復帰させる。専用のlocalStorageキーは持たず履歴から算出する
-- **最低人数**: メンバー2人以上で抽選可能
-- **ルーレット(2名抽選)**: 1回で `ROULETTE_PICKS`(=2)名を続けて選ぶ。結果は `facilitator-rouletteHistory` に保存し、ドラム/スロットの履歴・`lastWinner` には影響しない。「前回当選者を除外」はルーレットでは前回の2名を除外し、重み減衰もルーレット履歴の直近5名から算出する
+- **最低人数**: 抽選対象2人以上で抽選可能
+- **抽選対象**: 各抽選タブの下の `MemberPicker` で選ぶ。ドラム/スロットは共通のリスト(`facilitator-drawExcludedMembers` = 外す人)、ルーレットは別のリスト(`facilitator-rouletteMembers` = 含める人)。抽選中・確定前は変更不可
+- **ルーレット(2名抽選)**: 抽選対象は `facilitator-rouletteMembers` で選んだメンバーのみ。1回で `ROULETTE_PICKS`(=2)名を続けて選ぶ。結果は `facilitator-rouletteHistory` に保存し、ドラム/スロットの履歴・`lastWinner` には影響しない。「前回当選者を除外」はルーレットでは前回の2名を除外し、重み減衰もルーレット履歴の直近5名から算出する
 - **ドラムアニメーション**: requestAnimationFrame で約7秒、easeOutQuint で減速しカード境界で「カチッ」と揺れる (`useRoulette`)
 - **スロットアニメーション**: 3リールが左から順に 2.2/3.4/4.6秒で停止。CSS transition + cubic-bezier(.05,.7,.1,1) で終盤ゆっくり減速 (`useSlotMachine` の `REEL_DURATIONS`)
 - **確定**: 抽選後は「✓ 確定して履歴に保存」を押すまで履歴に残らない。押し忘れ防止のため操作ボタンはマシンの上に表示し、確定前のページ離脱時は確認ダイアログを出す (`useLeaveConfirmation`)
