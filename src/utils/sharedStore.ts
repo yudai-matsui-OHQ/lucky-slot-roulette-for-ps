@@ -2,8 +2,8 @@
  * チーム共有データ (/api/state) と同期するクライアント側ストア。
  *
  * - 値は常に localStorage にもキャッシュし、初回描画はキャッシュから即座に行う。
- * - サーバーからの取得はページ読み込み時の1回のみ (ポーリングしない)。
- *   他の人の変更を見るにはブラウザを再読み込みする。自分の変更は即座に画面へ反映される。
+ * - サーバーからの取得はページ読み込み時と、別のタブ/アプリからこのタブに戻ってきたとき (ポーリングしない)。
+ *   開きっぱなしのタブでも、戻ってくれば他の人の変更が反映される。自分の変更は即座に画面へ反映される。
  * - 書き込みは楽観的に反映し、裏でサーバーへ PUT する (キー単位の last-write-wins)。
  * - サーバーに未保存のキーは、このブラウザの localStorage にある既存データをアップロードする
  *   (localStorage 時代のデータの初回移行)。
@@ -32,6 +32,7 @@ export function createSharedStore({
   const lastWriteSeq = new Map<string, number>();
   let status: SyncStatus = 'connecting';
   let started = false;
+  let inFlight: Promise<void> | null = null;
 
   const notify = () => listeners.forEach((l) => l());
 
@@ -75,7 +76,17 @@ export function createSharedStore({
     }
   }
 
-  async function refresh() {
+  /** サーバーの値を取り直す。取得中に呼ばれた場合は同じ取得を共有する。 */
+  function refresh(): Promise<void> {
+    if (!inFlight) {
+      inFlight = doRefresh().finally(() => {
+        inFlight = null;
+      });
+    }
+    return inFlight;
+  }
+
+  async function doRefresh() {
     if (status === 'local') return;
     const startSeq = writeSeq;
 
@@ -111,6 +122,10 @@ export function createSharedStore({
     if (started || typeof window === 'undefined') return;
     started = true;
     void refresh();
+    // タブに戻ってきたら取り直す (別タブ・別アプリから戻ったとき)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void refresh();
+    });
   }
 
   return {
