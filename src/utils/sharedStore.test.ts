@@ -104,4 +104,31 @@ describe('createSharedStore', () => {
     store.set('k', 1);
     await vi.waitFor(() => expect(store.getStatus()).toBe('error'));
   });
+
+  it('タブに戻ってきたら (visibilitychange → visible) サーバーの値を取り直す', async () => {
+    const snapshot: Record<string, { v: unknown } | null> = { k: { v: 'old' } };
+    const { fetchFn } = mockServer(snapshot);
+    const store = createSharedStore({ fetchFn });
+    store.subscribe(() => {});
+    await vi.waitFor(() => expect(store.get('k', null)).toBe('old'));
+
+    snapshot.k = { v: 'new' };
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(store.get('k', null)).toBe('new'));
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    visibility.mockRestore();
+  });
+
+  it('取得中に refresh が重なっても GET は1回にまとめる', async () => {
+    const { fetchFn } = mockServer({ k: { v: 1 } });
+    const store = createSharedStore({ fetchFn });
+    await Promise.all([store.refresh(), store.refresh()]);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
 });
